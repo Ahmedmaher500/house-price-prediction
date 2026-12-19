@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>House Price Predictor</title>
+<meta name="claude:search" content="Interactive house price prediction dashboard. Move sliders for area, rooms, floor and age, pick a location and finishing, and get an estimated price in EGP from a Random Forest model. Dark dashboard style, similar to a real-estate valuation app.">
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--line:#e2e8f0;--tx:#0f172a;--mut:#64748b;--ac:#059669;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1220;--card:#111a2e;--line:#1f2b46;--tx:#e5e7eb;--mut:#94a3b8;--ac:#10b981}}
+:root[data-theme="dark"]{--bg:#0b1220;--card:#111a2e;--line:#1f2b46;--tx:#e5e7eb;--mut:#94a3b8;--ac:#10b981}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px}
+h1{font-size:1.4rem;margin:0 0 4px}.mut{color:var(--mut);font-size:.85rem}
+.grid{display:grid;grid-template-columns:320px 1fr;gap:16px;margin-top:16px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+label{display:flex;justify-content:space-between;font-size:.85rem;margin:12px 0 4px;color:var(--mut)}label b{color:var(--tx)}
+input[type=range]{width:100%;accent-color:var(--ac)}select{width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--tx)}
+.chk{display:flex;gap:16px;margin-top:14px;font-size:.9rem}
+.price{font-size:2.8rem;font-weight:800;color:var(--ac);margin:6px 0}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.m{background:var(--bg);border-radius:10px;padding:10px;text-align:center}.m b{display:block;font-size:1.2rem}
+.bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:.8rem}.bar span:first-child{width:130px;color:var(--mut)}
+.bar i{display:block;height:10px;border-radius:5px;background:var(--ac)}.bar div{flex:1}
+h3{margin:0 0 8px;font-size:1rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stats .m b{font-size:1.3rem;color:var(--ac)}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.85rem;min-width:620px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mut);cursor:pointer;font-weight:600}td.p{color:var(--ac);font-weight:700}
+.tb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.tb select{width:auto}
+button{padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--tx);cursor:pointer}button:disabled{opacity:.4}
+</style></head><body><div class="wrap">
+<h1>🏠 House Price Predictor</h1>
+<div class="mut">Machine Learning project · Random Forest Regressor · trained on a synthetic dataset of 5,000 properties (browse it at the bottom)</div>
+<div class="stats" id="stats"></div>
+<div class="grid">
+<div class="card" id="ctl"></div>
+<div>
+ <div class="card"><div class="mut">Estimated price</div><div class="price" id="price"></div>
+ <div class="mut" id="range"></div><div class="mut" id="ppm"></div>
+ <div class="row"><div class="m"><span class="mut">MAE</span><b id="mae"></b></div><div class="m"><span class="mut">RMSE</span><b id="rmse"></b></div><div class="m"><span class="mut">R²</span><b id="r2"></b></div></div></div>
+ <div class="card" style="margin-top:16px"><h3>What drives the price?</h3><div id="imp"></div></div>
+ <div class="card" style="margin-top:16px"><h3>Average price by location (M EGP)</h3><div id="avg"></div></div>
+</div></div>
+<div class="card" style="margin-top:16px"><h3>The dataset (<span id="cnt"></span> properties)</h3>
+<div class="tb"><select id="tl"><option value="">All locations</option></select>
+<button id="prev">‹ Prev</button><span class="mut" id="pg"></span><button id="next">Next ›</button></div>
+<div class="tw"><table><thead><tr id="th"></tr></thead><tbody id="tbd"></tbody></table></div></div>
+</div>
+<script>
+const M=__MODEL__;
+const S=[["area","Area (m²)",60,400,150],["bed","Bedrooms",1,7,3],["bath","Bathrooms",1,5,2],["floor","Floor",0,14,4],["age","Property age (years)",0,39,5]];
+const st={area:150,bed:3,bath:2,floor:4,age:5,loc:"New Cairo",fin:"Semi",park:1,elev:1};
+const ctl=document.getElementById("ctl");
+let h='<label>Location</label><select id="loc">'+M.locs.map(l=>`<option ${l==st.loc?"selected":""}>${l}</option>`).join("")+'</select>';
+h+='<label>Finishing</label><select id="fin">'+M.fin.map(l=>`<option ${l==st.fin?"selected":""}>${l}</option>`).join("")+'</select>';
+S.forEach(s=>h+=`<label>${s[1]}<b id="v_${s[0]}">${s[4]}</b></label><input type="range" id="${s[0]}" min="${s[2]}" max="${s[3]}" value="${s[4]}">`);
+h+='<div class="chk"><label style="margin:0"><input type="checkbox" id="park" checked> Parking</label><label style="margin:0"><input type="checkbox" id="elev" checked> Elevator</label></div>';
+ctl.innerHTML=h;
+function predict(){
+ const x=[...M.locs.map(l=>+(l==st.loc)),...M.fin.map(f=>+(f==st.fin)),st.area,st.bed,st.bath,st.floor,st.age,st.park,st.elev];
+ let s=0;for(const t of M.trees){let n=0;while(t.l[n]!=-1){n=x[t.f[n]]<=t.t[n]?t.l[n]:t.r[n]}s+=t.v[n]}return s/M.trees.length}
+const f=n=>Math.round(n).toLocaleString("en-US");
+function bars(el,rows,max,fmt){document.getElementById(el).innerHTML=rows.map(r=>`<div class="bar"><span>${r[0]}</span><div><i style="width:${r[1]/max*100}%"></i></div><span>${fmt(r[1])}</span></div>`).join("")}
+function render(){
+ const p=predict();
+ document.getElementById("price").textContent=f(p)+" EGP";
+ document.getElementById("range").textContent="Typical error range: "+f(Math.max(p-M.met.mae,0))+" – "+f(p+M.met.mae)+" EGP";
+ document.getElementById("ppm").textContent="Price per m²: "+f(p/st.area)+" EGP";
+}
+document.getElementById("mae").textContent=Math.round(M.met.mae/1000)+"K";
+document.getElementById("rmse").textContent=Math.round(M.met.rmse/1000)+"K";
+document.getElementById("r2").textContent=M.met.r2.toFixed(3);
+bars("imp",M.imp,M.imp[0][1],v=>(v*100).toFixed(1)+"%");
+const a=Object.entries(M.avg);bars("avg",a,a[a.length-1][1],v=>(v/1e6).toFixed(1));
+S.forEach(s=>document.getElementById(s[0]).oninput=e=>{st[s[0]]=+e.target.value;document.getElementById("v_"+s[0]).textContent=e.target.value;render()});
+document.getElementById("loc").onchange=e=>{st.loc=e.target.value;render()};
+document.getElementById("fin").onchange=e=>{st.fin=e.target.value;render()};
+document.getElementById("park").onchange=e=>{st.park=+e.target.checked;render()};
+document.getElementById("elev").onchange=e=>{st.elev=+e.target.checked;render()};
+render();
+const R=M.rows,H=["Location","Area m²","Beds","Baths","Floor","Age","Finishing","Parking","Elevator","Price (EGP)"];
+const avgP=R.reduce((s,r)=>s+r[9],0)/R.length,avgA=R.reduce((s,r)=>s+r[1],0)/R.length;
+document.getElementById("stats").innerHTML=[["Properties",f(R.length)],["Locations",M.locs.length],["Avg price",(avgP/1e6).toFixed(2)+"M EGP"],["Avg area",Math.round(avgA)+" m²"]].map(a=>`<div class="m card"><span class="mut">${a[0]}</span><b>${a[1]}</b></div>`).join("");
+document.getElementById("th").innerHTML=H.map((h,i)=>`<th data-i="${i}">${h}</th>`).join("");
+M.locs.forEach(l=>document.getElementById("tl").insertAdjacentHTML("beforeend",`<option>${l}</option>`));
+let tf="",sc=9,sd=-1,pg=0;const PS=12;
+function tbl(){
+ let d=R.filter(r=>!tf||r[0]==tf);
+ d.sort((a,b)=>(a[sc]>b[sc]?1:a[sc]<b[sc]?-1:0)*sd);
+ const pages=Math.max(1,Math.ceil(d.length/PS));pg=Math.min(pg,pages-1);
+ document.getElementById("cnt").textContent=f(d.length);
+ document.getElementById("pg").textContent="Page "+(pg+1)+" / "+pages;
+ document.getElementById("prev").disabled=pg==0;document.getElementById("next").disabled=pg>=pages-1;
+ document.getElementById("tbd").innerHTML=d.slice(pg*PS,pg*PS+PS).map(r=>"<tr>"+r.map((c,i)=>i==9?`<td class="p">${f(c)}</td>`:i>6?`<td>${c?"Yes":"No"}</td>`:`<td>${c}</td>`).join("")+"</tr>").join("");
+}
+document.getElementById("tl").onchange=e=>{tf=e.target.value;pg=0;tbl()};
+document.getElementById("prev").onclick=()=>{pg--;tbl()};document.getElementById("next").onclick=()=>{pg++;tbl()};
+document.getElementById("th").onclick=e=>{const i=e.target.dataset.i;if(i==null)return;sd=(sc==+i)?-sd:-1;sc=+i;pg=0;tbl()};
+tbl();
+</script></body></html>

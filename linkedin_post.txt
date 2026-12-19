@@ -1,0 +1,27 @@
+Excited to share my Machine Learning course project: House Price Prediction 🏠📈
+
+This project predicts real-estate property prices from key features such as location, area, number of rooms, finishing, floor and property age.
+
+How it works:
+• Preparing and preprocessing property data (encoding + scaling)
+• Training and comparing two regression models: Linear Regression and Random Forest Regressor
+• Evaluating with MAE, RMSE and R²
+• Interactive web app where you can enter a property's details and get an instant estimated price
+
+Results:
+• Random Forest: R² = 0.967, MAE ≈ 349K EGP
+• Linear Regression: R² = 0.904, MAE ≈ 633K EGP
+• Area and location are the strongest drivers of price
+
+What I learned:
+• Cleaning and preparing tabular data for modeling
+• Choosing and evaluating regression models
+• How machine learning can support real-estate decision-making
+
+Note: this version uses a synthetic dataset of 5,000 properties, so the next step is training on larger real-world data, improving accuracy, and adding more property features.
+
+🔗 Try the app and browse the dataset: [PASTE YOUR LINK HERE]
+
+Thank you to Dr. [Doctor's name] for the guidance throughout the course.
+
+#MachineLearning #HousePricePrediction #Python #DataScience #AI #University
